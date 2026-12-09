@@ -1,0 +1,46 @@
+# Gotchas (problemas conocidos)
+
+Agrega cada problema nuevo con fecha (aaaa-mm-dd), qué pasó y cómo se resolvió.
+
+## Entorno
+
+- **Node:** el repo pide Node 20, 22 o 24+ (`engines`). Node 23 rompe el `yarn install` (`eslint-visitor-keys`). En esta compu hay Node 24.18 (2026-12-09), que sí entra en el rango; `.nvmrc` dice 22.
+- **yarn 1.x con workspaces** (`web`, `docs`): nunca `npm install`. Las dependencias de la app se agregan con `yarn workspace web add <paquete>`.
+- **En Vercel, Root Directory = `web`.**
+- **`web/config.js` se evalúa al compilar:** cambiar precios, servicios o features en producción requiere un nuevo deploy.
+- **`docs-content/` vive en la raíz**, no en `web/` (`web/lib/docs.js` lo resuelve con `..`).
+- **MDX:** un `{texto}` en prosa rompe el build; escapar como `\{texto}`.
+- **El middleware deja pasar todo si no hay variables de Supabase** (a propósito, para que la landing funcione sin configurar nada).
+- **Compu lenta y con poca memoria** (2 núcleos, ~0.9 GB libres; ver `~/.claude/gotchas.md`): `yarn build` tarda; cerrar otras apps antes.
+
+## Base de datos (Supabase)
+
+- **IDs de Telegram no caben en `integer`:** `appointments.client_telegram_id` es `bigint` (migración 014).
+- **Funciones con `security definer` deben fijar `search_path`** (`handle_new_user`, `set_updated_at`; migración 011). Hazlo en cualquier función nueva.
+- **El panel solo lo ven los correos de `public.staff`** (migración 012). Un login con Google que no esté ahí no entra al dashboard.
+
+## Calendly
+
+- **Crear citas por API (`POST /invitees`) requiere plan de pago** de Calendly.
+- **Calendly reescribe el título del evento en Google Calendar** con el nombre de la clienta y del dueño de la cuenta (Jesus Beltran). Hay código que lo limpia en todos los calendarios con permiso de escritura; si cambias la sincronización, no lo rompas.
+- **A veces Calendly solo devuelve horarios entre semana:** el sábado del salón se ofrece aparte.
+- **Una clienta de Calendly puede no estar en la tabla local:** la búsqueda por nombre consulta Calendly y Google Calendar en vivo, no solo `appointments`.
+- **Cancelar desde Telegram debe cancelar en Calendly**, no solo cambiar el estado local.
+- El servicio «tinte» de Calendly se muestra como «Tinte» en Telegram.
+
+## Google Calendar
+
+- **Las variables de Google OAuth se leen en tiempo de ejecución**, no al compilar. Si faltan en Vercel, la app no debe mostrar el calendario como conectado.
+- **`.google-calendar-token.json` no se sube al deploy:** en Vercel se usa `GOOGLE_CALENDAR_REFRESH_TOKEN`.
+- **Al cancelar quedaban eventos duplicados:** se borran todos los que coincidan y se bloquea que se vuelvan a crear al mismo tiempo. El `google_event_id` es único en `appointments` (migración 013).
+- **La sincronización con Calendar corre después de que el webhook de Telegram responde**, para no pasar el tiempo límite de Telegram.
+
+## Telegram
+
+- `TELEGRAM_LOCAL_POLLER=1` en local pausa el webhook del bot en Vercel. Para reactivarlo: `POST https://<proyecto>.vercel.app/api/telegram/setup?key=…`.
+- El chat ID de Gaby se obtiene con `/id` en el bot y va en `TELEGRAM_ADMIN_CHAT_ID`.
+
+## Pendientes por confirmar
+
+- ¿Hay un proyecto Supabase de pruebas separado del de producción? Hoy solo existe `web/.env.local`.
+- ¿Los precios y duraciones de `web/config.js` ya son los reales de Gaby?
