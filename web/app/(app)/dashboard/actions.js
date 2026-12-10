@@ -196,7 +196,7 @@ export async function sendTelegramTest() {
   const result = await sendTelegramMessage(
     chatId,
     [
-      "<b>Color Hair by Gabby</b>",
+      "<b>Hair Color by Gabby</b>",
       "Este chat quedó como canal de Gaby.",
       "Las clientas escriben al bot; tú recibes avisos de citas nuevas aquí.",
       "Producción: POST /api/telegram/setup?key=TELEGRAM_WEBHOOK_SECRET una vez.",

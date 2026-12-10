@@ -126,7 +126,7 @@ function locationForInvitee(eventType) {
   if (needsPlace) {
     return {
       kind,
-      location: loc.location || loc.phone_number || "Color Hair by Gabby",
+      location: loc.location || loc.phone_number || "Hair Color by Gabby",
     }
   }
   return { kind }
@@ -183,7 +183,7 @@ async function postCalendlyCancellation(eventUuid) {
     `/scheduled_events/${encodeURIComponent(eventUuid)}/cancellation`,
     {
       method: "POST",
-      body: { reason: "Cancelada por Color Hair (Telegram)" },
+      body: { reason: "Cancelada por Hair Color (Telegram)" },
     }
   )
   if (canceled.ok || canceled.status === 404) {

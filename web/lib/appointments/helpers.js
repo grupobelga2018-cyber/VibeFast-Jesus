@@ -37,6 +37,8 @@ const HOST_NAME_ALIASES = [
   "Jesús Beltrán",
   "Jesus Beltrán",
   "Jesús Beltran",
+  "Hair Color by Gabby",
+  // Nombre anterior: se deja para reconocer citas viejas de Calendly.
   "Color Hair by Gabby",
 ]
 

@@ -1,5 +1,5 @@
 // ============================================================
-// Color Hair by Gabby · config.js
+// Hair Color by Gabby · config.js
 // ------------------------------------------------------------
 // Branding, copy, features y booking. Cambiar este archivo
 // cambia el producto sin abrir JSX.
@@ -7,7 +7,7 @@
 
 const config = {
   app: {
-    name: "Color Hair by Gabby",
+    name: "Hair Color by Gabby",
     description:
       "Color, corte, peinados, faciales y maquillaje con Gaby Carmona: conoce el salón, los servicios y reserva con confianza antes de tu primera visita.",
     domain: "colorhairbygabby.com",
@@ -17,7 +17,7 @@ const config = {
 
   brand: {
     primary: "#C45B7A",
-    logoText: "Color Hair by Gabby",
+    logoText: "Hair Color by Gabby",
     logoSrc: "/logo.png",
     radius: "1rem",
   },
@@ -114,7 +114,7 @@ const config = {
   },
 
   email: {
-    from: "Color Hair by Gabby <onboarding@resend.dev>",
+    from: "Hair Color by Gabby <onboarding@resend.dev>",
     replyTo: "hola@colorhairbygabby.com",
     supportEmail: "hola@colorhairbygabby.com",
   },
@@ -271,7 +271,7 @@ const config = {
       placeholder: "tu@email.com",
     },
     footer: {
-      tagline: "Color Hair by Gabby · belleza con claridad desde la primera cita.",
+      tagline: "Hair Color by Gabby · belleza con claridad desde la primera cita.",
       columns: [
         {
           title: "Salón",

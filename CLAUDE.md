@@ -1,8 +1,8 @@
-# Color Hair by Gabby · app de citas (sobre VibeFast)
+# Hair Color by Gabby · app de citas (sobre VibeFast)
 
 ## Contexto
 
-Salón de belleza de Gaby Carmona («Color Hair by Gabby»). La app sale del boilerplate VibeFast del curso de vibecoding (Remotto × Startup Chihuahua) y ya está adaptada al salón: landing con catálogo de servicios, reservas con Calendly, bot de Telegram para clientas y para Gaby, sincronización con Google Calendar, recordatorios por cron y panel para el personal.
+Salón de belleza de Gaby Carmona («Hair Color by Gabby»). La app sale del boilerplate VibeFast del curso de vibecoding (Remotto × Startup Chihuahua) y ya está adaptada al salón: landing con catálogo de servicios, reservas con Calendly, bot de Telegram para clientas y para Gaby, sincronización con Google Calendar, recordatorios por cron y panel para el personal.
 
 Usuarias principales: las clientas (desde el celular, por la landing y el bot de Telegram) y el personal del salón (panel, limitado a los correos de `public.staff`). Ninguna es usuaria técnica: interfaz simple, botones grandes, pocos pasos.
 
