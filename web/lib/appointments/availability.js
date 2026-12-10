@@ -10,8 +10,11 @@ import {
   salonDateIso,
   salonLocalToUtc,
   salonSlotKey,
+  serviceDurationMin,
+  endsAtFromStart,
   zonedParts,
 } from "@/lib/appointments/helpers"
+import { listGoogleBusyIntervals } from "@/lib/google/calendar"
 import {
   createCalendlyInvitee,
   isCalendlyApiConfigured,
@@ -34,47 +37,80 @@ function toSlot(date, serviceSlug) {
   }
 }
 
+// Un horario está ocupado si se encima con una cita de la base (de inicio a
+// fin, según la duración del servicio) o con un evento «Ocupado» del Google
+// Calendar del salón. Antes solo se bloqueaba la hora de inicio de cada cita,
+// así que un tinte de 2 h dejaba libre la hora siguiente.
 async function loadLocalBusy(from, to) {
   try {
     const supabase = createAdminClient()
+    // Se amplía la ventana unas horas hacia atrás para incluir citas que
+    // empezaron antes de `from` pero siguen en curso.
+    const since = new Date(from.getTime() - 6 * 60 * 60_000)
     const { data, error } = await supabase
       .from("appointments")
-      .select("starts_at, proposed_starts_at, status")
-      .gte("starts_at", from.toISOString())
+      .select("starts_at, ends_at, proposed_starts_at, service_slug, status")
+      .gte("starts_at", since.toISOString())
       .lte("starts_at", to.toISOString())
       .in("status", ["pending", "confirmed", "rescheduled"])
 
     if (error) {
       console.warn("[availability] supabase:", error.message)
-      return new Set()
+      return []
     }
 
-    const busy = new Set()
+    const busy = []
     for (const row of data || []) {
-      busy.add(salonSlotKey(row.starts_at))
-      if (row.proposed_starts_at) busy.add(salonSlotKey(row.proposed_starts_at))
+      const start = new Date(row.starts_at)
+      const end = row.ends_at
+        ? new Date(row.ends_at)
+        : endsAtFromStart(start, row.service_slug)
+      busy.push({ start, end })
+      if (row.proposed_starts_at) {
+        const proposed = new Date(row.proposed_starts_at)
+        busy.push({ start: proposed, end: endsAtFromStart(proposed, row.service_slug) })
+      }
     }
     return busy
   } catch (err) {
     console.warn("[availability] local busy skipped:", err.message)
-    return new Set()
+    return []
   }
+}
+
+async function loadGoogleBusy(from, to) {
+  try {
+    const res = await listGoogleBusyIntervals(from, to)
+    return res.intervals || []
+  } catch (err) {
+    console.warn("[availability] google busy skipped:", err.message)
+    return []
+  }
+}
+
+function overlapsBusy(start, end, busy) {
+  return busy.some((b) => start < b.end && end > b.start)
 }
 
 function buildLocalSlots({ from, to, service, busy, limit = 24 }) {
   const startParts = zonedParts(from)
   const origin = salonLocalToUtc(startParts.year, startParts.month, startParts.day, 12, 0)
+  const durationMs = serviceDurationMin(service.slug) * 60_000
   const slots = []
 
   for (let dayOffset = 0; dayOffset < 14 && slots.length < limit; dayOffset += 1) {
     const probe = new Date(origin.getTime() + dayOffset * 24 * 60 * 60 * 1000)
     const day = zonedParts(probe)
     if (day.weekday === "Sun") continue
+    const closing = salonLocalToUtc(day.year, day.month, day.day, CLOSE_HOUR, 0)
 
     for (let hour = OPEN_HOUR; hour < CLOSE_HOUR; hour += 1) {
       const start = salonLocalToUtc(day.year, day.month, day.day, hour, 0)
+      const end = new Date(start.getTime() + durationMs)
       if (start <= from || start >= to) continue
-      if (busy.has(salonSlotKey(start))) continue
+      // El servicio completo tiene que caber antes del cierre.
+      if (end > closing) continue
+      if (overlapsBusy(start, end, busy)) continue
       slots.push(toSlot(start, service.slug))
       if (slots.length >= limit) break
     }
@@ -103,7 +139,11 @@ export async function getAvailableSlots({
   let source = "local"
   let slots = []
 
-  const busy = await loadLocalBusy(from, to)
+  const [localBusy, googleBusy] = await Promise.all([
+    loadLocalBusy(from, to),
+    loadGoogleBusy(from, to),
+  ])
+  const busy = [...localBusy, ...googleBusy]
   const localSlots = buildLocalSlots({ from, to, service, busy, limit: 80 })
 
   if (isCalendlyApiConfigured()) {

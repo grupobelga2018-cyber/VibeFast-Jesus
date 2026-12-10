@@ -509,3 +509,94 @@ export async function pushAppointmentToGoogle(appointment) {
   await persistGoogleEventId(appointment.id, gcal.eventId)
   return { ok: true, eventId: gcal.eventId, htmlLink: gcal.htmlLink }
 }
+
+/**
+ * Cita pedida desde la página de reservas (/reservar).
+ *
+ * Igual que una cita por chat, pero sin chat: la clienta deja nombre y
+ * teléfono, y la cita queda confirmada si el horario sigue libre en el momento
+ * de guardar (se vuelve a revisar aquí, por si alguien lo tomó mientras ella
+ * llenaba el formulario). Después, en segundo plano, se crea el evento en
+ * Google Calendar y se avisa a Gaby por Telegram.
+ */
+export async function requestWebBooking({
+  service_slug,
+  starts_at,
+  client_name,
+  client_phone,
+  client_email = null,
+  notes = null,
+}) {
+  const start = new Date(starts_at)
+  if (Number.isNaN(start.getTime())) {
+    return { ok: false, error: "horario_invalido" }
+  }
+
+  // El horario debe ser uno de los cupos libres que calcula el salón.
+  const availability = await getAvailableSlots({ service_slug, days: 14 })
+  const slot = (availability.slots || []).find(
+    (s) => new Date(s.starts_at).getTime() === start.getTime()
+  )
+  if (!slot) return { ok: false, error: "horario_ocupado" }
+
+  const supabase = createAdminClient()
+
+  // Freno contra abuso: una misma clienta (teléfono) no puede tener más de
+  // 2 citas abiertas a futuro hechas desde la página.
+  const { count } = await supabase
+    .from("appointments")
+    .select("id", { count: "exact", head: true })
+    .eq("client_phone", client_phone)
+    .eq("channel", "web")
+    .in("status", ["pending", "confirmed", "rescheduled"])
+    .gte("starts_at", new Date().toISOString())
+  if ((count || 0) >= 2) return { ok: false, error: "demasiadas_citas" }
+
+  const row = {
+    client_name,
+    client_phone,
+    client_email,
+    client_telegram_id: null,
+    client_meta_id: null,
+    service_slug,
+    starts_at: slot.starts_at,
+    ends_at: endsAtFromStart(slot.starts_at, service_slug).toISOString(),
+    notes,
+    channel: "web",
+    status: "confirmed",
+    proposed_starts_at: null,
+  }
+
+  const { data: appointment, error } = await supabase
+    .from("appointments")
+    .insert(row)
+    .select()
+    .single()
+  if (error || !appointment) {
+    console.error("[appointments] web persist:", error?.message || "sin fila")
+    return { ok: false, error: "no_se_guardo" }
+  }
+
+  const syncGoogle = async () => {
+    const gcal = await createGoogleCalendarEvent(appointment)
+    if (gcal.ok && gcal.eventId) {
+      appointment.google_event_id = gcal.eventId
+      await persistGoogleEventId(appointment.id, gcal.eventId)
+    } else if (!gcal.ok) {
+      console.error("[gcal] web booking:", gcal.error || "skip")
+    }
+    await notifyGabyAppointment(appointment, {
+      rescheduled: false,
+      googleError: gcal.ok ? null : gcal.error || "no se pudo crear el evento",
+    }).catch(() => {})
+  }
+
+  try {
+    after(syncGoogle)
+  } catch (err) {
+    console.warn("[gcal] after() no disponible:", err.message)
+    await syncGoogle()
+  }
+
+  return { ok: true, appointment }
+}

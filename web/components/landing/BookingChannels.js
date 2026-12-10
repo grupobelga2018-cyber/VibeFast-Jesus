@@ -5,8 +5,7 @@ import config from "@/config"
 
 export default function BookingChannels() {
   const copy = config.landing.booking
-  const { calendlyUrl, telegramDeepLink } = config.booking
-  const showCalendly = config.features.calendly
+  const { telegramDeepLink } = config.booking
   const showTelegram = config.features.telegramBot
 
   return (
@@ -21,7 +20,7 @@ export default function BookingChannels() {
         </div>
 
         <div className="mt-14 grid gap-8 lg:grid-cols-2">
-          {showCalendly && (
+          {(
             <div className="flex flex-col rounded-2xl border border-primary/20 bg-base-100 p-6 shadow-sm transition hover:border-primary/40">
               <div className="mb-4 inline-flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <CalendarDays className="size-5" />
@@ -30,15 +29,13 @@ export default function BookingChannels() {
               <p className="mt-2 text-sm text-base-content/70">{copy.onlineBody}</p>
 
               <ul className="mt-6 space-y-3 text-sm text-base-content/80">
-                <li>1. Elige el servicio y el horario.</li>
-                <li>2. Deja tu nombre y correo.</li>
-                <li>3. Recibe confirmación y recordatorio.</li>
+                <li>1. Elige el servicio.</li>
+                <li>2. Escoge un día y una hora libres.</li>
+                <li>3. Deja tu nombre y teléfono, y listo.</li>
               </ul>
 
               <a
-                href={calendlyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/reservar"
                 className="btn btn-primary mt-auto w-full sm:w-auto"
               >
                 <CalendarDays className="size-4" />

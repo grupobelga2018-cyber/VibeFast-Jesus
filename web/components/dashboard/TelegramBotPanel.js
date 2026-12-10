@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { MessageCircle, Radio, Send } from "lucide-react"
+import config from "@/config"
 import { pollTelegramUpdates, prepareTelegramLocal, sendTelegramTest } from "@/app/(app)/dashboard/actions"
 
 export default function TelegramBotPanel({
@@ -110,9 +111,11 @@ export default function TelegramBotPanel({
         <li className={`badge ${openaiReady ? "badge-success" : "badge-warning"}`}>
           {openaiReady ? "Agente OpenAI" : "Sin OPENAI_API_KEY (solo menú)"}
         </li>
-        <li className={`badge ${calendlyReady ? "badge-success" : "badge-warning"}`}>
-          {calendlyReady ? "Calendly API" : "Falta CALENDLY_API_TOKEN"}
-        </li>
+        {config.features.calendly && (
+          <li className={`badge ${calendlyReady ? "badge-success" : "badge-warning"}`}>
+            {calendlyReady ? "Calendly API" : "Falta CALENDLY_API_TOKEN"}
+          </li>
+        )}
         <li className={`badge ${tablesReady ? "badge-success" : "badge-error"}`}>
           {tablesReady ? "Tablas de citas" : "Corre supabase/migrations/008_appointments.sql"}
         </li>

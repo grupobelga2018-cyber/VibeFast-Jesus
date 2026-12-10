@@ -274,7 +274,7 @@ function AppointmentRow({ appt }) {
 
           {["confirmed", "rescheduled"].includes(appt.status) && (
             <>
-              {!appt.calendly_event_uri && (
+              {config.features.calendly && !appt.calendly_event_uri && (
                 <form action={syncAppointmentToCalendly}>
                   <input type="hidden" name="id" value={appt.id} />
                   <button type="submit" className="btn btn-ghost btn-sm gap-1">

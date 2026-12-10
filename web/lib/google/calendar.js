@@ -368,6 +368,46 @@ async function calendarRequest(method, pathname, body, explicitCalId) {
   return googleFetch(`/calendars/${calId}${pathname}`, { method, body })
 }
 
+/**
+ * Tramos ocupados del calendario del salón entre `from` y `to` (API freeBusy).
+ *
+ * Sirve para no ofrecer horarios que Gaby bloqueó a mano en su Google Calendar
+ * (comidas, días libres, citas que agendó por fuera). Google solo cuenta los
+ * eventos marcados como «Ocupado»: un evento de todo el día suele quedar como
+ * «Disponible» y entonces no bloquea.
+ *
+ * Devuelve { ok, intervals: [{ start: Date, end: Date }] }. Si Google no está
+ * conectado o falla, ok=false e intervals vacío: quien llama sigue con lo que
+ * sabe de la base, para no dejar de agendar por un problema con Google.
+ */
+export async function listGoogleBusyIntervals(from, to) {
+  const auth = await loadGoogleCalendarAuth()
+  if (!auth?.refresh_token) {
+    return { ok: false, skipped: true, intervals: [] }
+  }
+  const calId = auth.calendar_id || calendarId()
+  const res = await googleFetch("/freeBusy", {
+    method: "POST",
+    body: {
+      timeMin: new Date(from).toISOString(),
+      timeMax: new Date(to).toISOString(),
+      items: [{ id: calId }],
+    },
+  })
+  if (!res.ok) return { ok: false, error: res.error, intervals: [] }
+
+  const calendars = res.json?.calendars || {}
+  const entry = calendars[calId] || Object.values(calendars)[0] || {}
+  if (entry.errors?.length) {
+    console.warn("[gcal] freeBusy:", entry.errors.map((e) => e.reason).join(", "))
+    return { ok: false, error: "freeBusy", intervals: [] }
+  }
+  const intervals = (entry.busy || [])
+    .map((b) => ({ start: new Date(b.start), end: new Date(b.end) }))
+    .filter((b) => !Number.isNaN(b.start.getTime()) && b.end > b.start)
+  return { ok: true, intervals }
+}
+
 let calendarIdsCache = { at: 0, ids: null }
 
 async function listWritableCalendarIds() {

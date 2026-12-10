@@ -1,4 +1,5 @@
 import { Calendar } from "lucide-react"
+import config from "@/config"
 
 const STATUS = {
   connected: {
@@ -109,7 +110,7 @@ export default function GoogleCalendarPanel({
           <li>Pulsa Conectar y acepta el permiso con la cuenta del salón.</li>
         </ol>
       )}
-      {!blockedByEnv && connected && (
+      {!blockedByEnv && connected && config.features.calendly && (
         <ol className="mt-3 list-decimal space-y-1 pl-4 text-sm text-base-content/70">
           <li>
             En Calendly: tipo de evento → More options → Notifications → Calendar

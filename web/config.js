@@ -25,7 +25,9 @@ const config = {
   features: {
     waitlist: false,
     booking: true,
-    calendly: true,
+    // Calendly se sustituyó por la página propia /reservar (2026-12-10).
+    // El webhook de Calendly sigue activo para las citas que ya existían.
+    calendly: false,
     telegramBot: true,
     googleAuth: true,
     googleCalendar: true,
@@ -128,16 +130,16 @@ const config = {
 
   landing: {
     nav: [
-      { label: "Servicios", href: "#pricing" },
-      { label: "Reservar", href: "#reservar" },
-      { label: "Preguntas", href: "#faq" },
+      { label: "Servicios", href: "/#pricing" },
+      { label: "Reservar", href: "/#reservar" },
+      { label: "Preguntas", href: "/#faq" },
     ],
     hero: {
       eyebrow: "Salón de belleza · Primera visita clara",
       title: "Llega a tu primera cita sin dudas.",
       subtitle:
         "Conoce el ambiente, los servicios y lo que esperar. Reserva en línea o por Telegram con Gaby.",
-      cta: { label: "Reservar cita", href: "#reservar" },
+      cta: { label: "Reservar cita", href: "/reservar" },
       ctaSecondary: { label: "Ver servicios", href: "#pricing" },
       image: "/services/peinado.png",
     },
@@ -182,7 +184,7 @@ const config = {
         {
           icon: "CalendarCheck",
           title: "Agenda en un clic",
-          body: "Reserva en Calendly o por Telegram. Confirmación y recordatorio incluidos.",
+          body: "Reserva en línea, por Telegram, Messenger o Instagram, y elige tu horario libre.",
         },
       ],
     },
@@ -245,10 +247,10 @@ const config = {
       eyebrow: "Reservar",
       title: "Elige cómo agendar tu cita.",
       subtitle:
-        "Reserva en línea con Calendly o escribe por Telegram. En ambos casos recibes confirmación y recordatorio.",
+        "Reserva en línea en un minuto o escribe por Telegram. Ves solo los horarios libres del salón.",
       onlineTitle: "En línea",
-      onlineBody: "Escoge día y hora en la agenda. Ideal si ya sabes qué servicio quieres.",
-      onlineCta: "Abrir agenda",
+      onlineBody: "Elige servicio, día y hora libre. Ideal si ya sabes qué servicio quieres.",
+      onlineCta: "Reservar en línea",
       telegramTitle: "Por Telegram",
       telegramBody:
         "Coordina servicio, día y hora con el asistente. Gaby confirma el cupo y te llega la confirmación por Telegram, con recordatorio 24 h antes.",
@@ -258,7 +260,7 @@ const config = {
       eyebrow: "Tu turno",
       title: "Agenda tu cita con Gaby hoy.",
       subtitle:
-        "Elige horario en línea o escribe por Telegram. Te confirmamos y te recordamos un día antes.",
+        "Elige tu horario en línea o escribe por Telegram.",
       cta: { label: "Reservar cita", href: "#reservar" },
       ctaSecondary: { label: "Ver servicios", href: "#pricing" },
     },
@@ -276,9 +278,9 @@ const config = {
         {
           title: "Salón",
           links: [
-            { label: "Servicios", href: "#pricing" },
-            { label: "Reservar", href: "#reservar" },
-            { label: "Preguntas", href: "#faq" },
+            { label: "Servicios", href: "/#pricing" },
+            { label: "Reservar", href: "/#reservar" },
+            { label: "Preguntas", href: "/#faq" },
           ],
         },
         {
@@ -286,7 +288,7 @@ const config = {
           links: [
             { label: "+52 614 286 0158", href: "tel:+526142860158" },
             { label: "Telegram", href: "https://t.me/ColorHairGabbyBot", external: true },
-            { label: "Agenda en línea", href: "#reservar" },
+            { label: "Agenda en línea", href: "/reservar" },
           ],
         },
         {
@@ -295,7 +297,7 @@ const config = {
         },
       ],
       links: [
-        { label: "Reservar", href: "#reservar" },
+        { label: "Reservar", href: "/#reservar" },
         { label: "Telegram", href: "https://t.me/ColorHairGabbyBot", external: true },
       ],
     },
