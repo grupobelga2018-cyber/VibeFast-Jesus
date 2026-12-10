@@ -136,7 +136,20 @@ export async function sendMetaMessage(channel, recipientId, text) {
       }),
     }).catch((err) => {
       // Solo el tipo de error: el mensaje puede incluir el encabezado con el token.
-      console.error(`[meta] ${channel} send: fetch falló (${err?.name || "Error"})`)
+      // Diagnóstico sin datos secretos: solo si los valores tienen la forma
+      // esperada y la categoría del error.
+      const msg = String(err?.message || "")
+      const kind = /header/i.test(msg)
+        ? "encabezado"
+        : /url/i.test(msg)
+          ? "url"
+          : err?.cause?.code || "otro"
+      console.error(
+        `[meta] ${channel} send: fetch falló (${err?.name || "Error"}, ${kind}) ` +
+          `token_ok=${/^[A-Za-z0-9]+$/.test(getMetaPageToken())} ` +
+          `token_largo=${getMetaPageToken().length} ` +
+          `page_id_ok=${/^\d+$/.test(getMetaPageId())}`
+      )
       return null
     })
 
