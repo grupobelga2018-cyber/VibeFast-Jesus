@@ -289,6 +289,10 @@ const config = {
             { label: "Agenda en línea", href: "#reservar" },
           ],
         },
+        {
+          title: "Legal",
+          links: [{ label: "Aviso de privacidad", href: "/privacidad" }],
+        },
       ],
       links: [
         { label: "Reservar", href: "#reservar" },

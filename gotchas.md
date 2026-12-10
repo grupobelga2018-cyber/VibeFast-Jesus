@@ -48,6 +48,12 @@ Agrega cada problema nuevo con fecha (aaaa-mm-dd), qué pasó y cómo se resolvi
 - **Los IDs de Meta (PSID/IGSID) van en `appointments.client_meta_id`**, nunca en `client_telegram_id` (migración 015). El chat del asistente se escribe `messenger:<id>` o `instagram:<id>`; lo separa `lib/appointments/clientContact.js`.
 - **Ventana de 24 h:** Meta solo deja contestar hasta 24 h después del último mensaje de la clienta. El recordatorio de un día antes puede fallar; queda en el log como error de Meta y no rompe nada.
 - **Mientras la app esté en desarrollo, solo contesta a cuentas con rol en la app.**
+- **2026-12-09 · Token mal pegado en Vercel:** `META_PAGE_ACCESS_TOKEN` quedó con 1,639 caracteres (varios renglones de `.env.local`) y `fetch` tronaba con TypeError de encabezado. El log `[meta] … token_ok=… token_largo=…` lo detecta sin mostrar el valor. Las variables *Sensitive* no se pueden editar: se borran y se crean de nuevo, y luego **Redeploy**.
+- **Para escribirle a la Página correcta usa `m.me/383685134836238`:** hay otro perfil con el mismo nombre y los mensajes ahí no llegan al webhook.
+
+## Vercel
+
+- **2026-12-09 · Un build falló en `next/font` (Google Fonts) con «Cannot read properties of null (reading '1')»:** fue momentáneo; otro Redeploy del mismo commit pasó.
 
 ## Pendientes por confirmar
 
