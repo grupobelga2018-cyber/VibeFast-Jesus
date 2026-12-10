@@ -34,6 +34,7 @@ Agrega cada problema nuevo con fecha (aaaa-mm-dd), qué pasó y cómo se resolvi
 - **`.google-calendar-token.json` no se sube al deploy:** en Vercel se usa `GOOGLE_CALENDAR_REFRESH_TOKEN`.
 - **Al cancelar quedaban eventos duplicados:** se borran todos los que coincidan y se bloquea que se vuelvan a crear al mismo tiempo. El `google_event_id` es único en `appointments` (migración 013).
 - **La sincronización con Calendar corre después de que el webhook de Telegram responde**, para no pasar el tiempo límite de Telegram.
+- **2026-12-10 · El permiso de Calendar vencía cada 7 días** (error «[gcal] refresh token: Bad Request») porque la app de Google (proyecto `color-hair-by-gabby`) estaba en modo «Prueba». Se publicó a producción, sin verificación de Google, y se reconectó. Si vuelve a fallar, revisa en Google Cloud → Público que siga «En producción» y pulsa «Volver a conectar» en el panel. En Vercel no hay `GOOGLE_CALENDAR_REFRESH_TOKEN`: el permiso vive en la tabla `google_calendar_auth`.
 
 ## Telegram
 
