@@ -5,6 +5,7 @@ import {
   cleanClientName,
 } from "@/lib/appointments/helpers"
 import { loadGoogleCalendarAuth } from "@/lib/google/calendar"
+import { whatsappLink } from "@/lib/appointments/whatsapp"
 import {
   getAdminChatId,
   isTelegramConfigured,
@@ -88,9 +89,18 @@ export async function notifyGabyAppointment(
         googleLine,
       ]
 
+  // Cita sin chat (página web o manual): botón para confirmarle a la clienta
+  // por WhatsApp. Abre el WhatsApp de Gaby con el mensaje ya escrito.
+  const waLink =
+    !waiting && !appointment.client_telegram_id && !appointment.client_meta_id
+      ? whatsappLink(appointment, "confirm")
+      : null
+
   return sendTelegramMessage(adminChatId, lines.filter(Boolean).join("\n"), {
     reply_markup: waiting
       ? gabyKeyboard(appointment.id, rescheduled)
-      : undefined,
+      : waLink
+        ? { inline_keyboard: [[{ text: "Confirmar por WhatsApp", url: waLink }]] }
+        : undefined,
   })
 }

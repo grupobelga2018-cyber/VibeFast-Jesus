@@ -1,4 +1,4 @@
-import { Check, CalendarClock, XCircle, CircleCheck, CalendarPlus } from "lucide-react"
+import { Check, CalendarClock, XCircle, CircleCheck, CalendarPlus, MessageCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import config from "@/config"
 import {
@@ -9,6 +9,7 @@ import {
   cleanClientName,
 } from "@/lib/appointments/helpers"
 import { needsGabyConfirm } from "@/lib/appointments/lifecycle"
+import { whatsappLink } from "@/lib/appointments/whatsapp"
 import { isTelegramConfigured } from "@/lib/telegram/client"
 import { isCalendlyApiConfigured } from "@/lib/calendly/client"
 import {
@@ -241,6 +242,35 @@ function AppointmentRow({ appt }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Citas sin chat (página web o manuales): Gaby confirma o recuerda por
+              WhatsApp con un toque. Las de Telegram, Messenger e Instagram ya
+              reciben sus mensajes solas. */}
+          {!appt.client_telegram_id &&
+            !appt.client_meta_id &&
+            ["confirmed", "rescheduled"].includes(appt.status) &&
+            whatsappLink(appt) && (
+              <>
+                <a
+                  href={whatsappLink(appt, "confirm")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-success btn-sm gap-1"
+                >
+                  <MessageCircle className="size-4" />
+                  Confirmar por WhatsApp
+                </a>
+                <a
+                  href={whatsappLink(appt, "reminder")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline btn-sm gap-1"
+                >
+                  <MessageCircle className="size-4" />
+                  Recordar por WhatsApp
+                </a>
+              </>
+            )}
+
           {(appt.status === "pending" || appt.proposed_starts_at) && (
             <>
               <form action={updateAppointmentStatus}>
