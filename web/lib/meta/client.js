@@ -15,16 +15,22 @@ const MAX_CHARS = { messenger: 2000, instagram: 1000 }
 
 export const META_CHANNELS = ["messenger", "instagram"]
 
+// .trim(): al pegar valores en Vercel a veces se cuela un salto de línea, y un
+// encabezado Authorization con salto de línea hace que fetch falle.
+function envValue(name) {
+  return String(process.env[name] || "").trim()
+}
+
 export function getMetaPageToken() {
-  return process.env.META_PAGE_ACCESS_TOKEN || ""
+  return envValue("META_PAGE_ACCESS_TOKEN")
 }
 
 export function getMetaPageId() {
-  return process.env.META_PAGE_ID || ""
+  return envValue("META_PAGE_ID")
 }
 
 export function getMetaInstagramId() {
-  return process.env.META_INSTAGRAM_ACCOUNT_ID || ""
+  return envValue("META_INSTAGRAM_ACCOUNT_ID")
 }
 
 export function isMetaConfigured() {
@@ -36,7 +42,7 @@ export function isMetaConfigured() {
  * Sin META_APP_SECRET solo se acepta en desarrollo local.
  */
 export function verifyMetaSignature(rawBody, header) {
-  const secret = process.env.META_APP_SECRET || ""
+  const secret = envValue("META_APP_SECRET")
   if (!secret) return process.env.NODE_ENV !== "production"
   if (!header || !header.startsWith("sha256=")) return false
 
@@ -54,7 +60,7 @@ export function verifyMetaSignature(rawBody, header) {
 
 /** Verificación del webhook (GET) al darlo de alta en Meta. */
 export function verifyMetaSubscription(searchParams) {
-  const expected = process.env.META_WEBHOOK_VERIFY_TOKEN || ""
+  const expected = envValue("META_WEBHOOK_VERIFY_TOKEN")
   if (!expected) return null
   if (searchParams.get("hub.mode") !== "subscribe") return null
   if (searchParams.get("hub.verify_token") !== expected) return null
@@ -128,7 +134,11 @@ export async function sendMetaMessage(channel, recipientId, text) {
         messaging_type: "RESPONSE",
         message: { text: part },
       }),
-    }).catch(() => null)
+    }).catch((err) => {
+      // Solo el tipo de error: el mensaje puede incluir el encabezado con el token.
+      console.error(`[meta] ${channel} send: fetch falló (${err?.name || "Error"})`)
+      return null
+    })
 
     const body = res ? await res.json().catch(() => ({})) : {}
     if (!res || !res.ok || body.error) {
