@@ -40,7 +40,8 @@ export const crearCita = {
       },
       telegram_chat_id: {
         type: "string",
-        description: "chat_id de Telegram de la clienta.",
+        description:
+          "Chat de la clienta (Telegram, o messenger:/instagram: para Meta). Lo completa el servidor.",
       },
       notes: { type: "string", description: "Notas opcionales." },
     },

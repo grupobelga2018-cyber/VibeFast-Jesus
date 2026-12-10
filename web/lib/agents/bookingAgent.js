@@ -67,7 +67,10 @@ async function logToolCall(entry) {
   }
 }
 
-/** Consume el agente y devuelve el texto final para Telegram. */
+/**
+ * Consume el agente y devuelve el texto final para la clienta.
+ * chatId: Telegram ("123") o Meta ("messenger:…" / "instagram:…").
+ */
 export async function runBookingAgent({ messages, chatId, draft = {} }) {
   const execute = async (name, args = {}) => {
     const merged = { ...args }
@@ -106,6 +109,10 @@ export async function runBookingAgent({ messages, chatId, draft = {} }) {
     if (name === "reprogramar_cita" && !merged.appointment_id && draft.appointment_id) {
       merged.appointment_id = draft.appointment_id
     }
+
+    // El chat de la clienta lo pone el servidor, no el modelo: así la cita
+    // siempre queda ligada a quien escribió (Telegram, Messenger o Instagram).
+    if (name === "crear_cita") merged.telegram_chat_id = String(chatId)
 
     const result = await executeTool(name, merged)
 

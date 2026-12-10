@@ -29,7 +29,8 @@ export async function GET(request) {
     .is("reminder_sent_at", null)
     .gte("starts_at", windowStart)
     .lte("starts_at", windowEnd)
-    .not("client_telegram_id", "is", null)
+    // Clientas con chat de Telegram o de Messenger/Instagram (migración 015).
+    .or("client_telegram_id.not.is.null,client_meta_id.not.is.null")
 
   if (error) {
     console.error("[cron reminders]", error.message)

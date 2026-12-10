@@ -3,7 +3,11 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { endsAtFromStart, parseSalonDateTime, namesMatch } from "@/lib/appointments/helpers"
 import { resolveOpenAppointment } from "@/lib/appointments/find"
 import { notifyGabyAppointment } from "@/lib/telegram/notify"
-import { sendTelegramMessage } from "@/lib/telegram/client"
+import {
+  hasClientChat,
+  parseClientChatId,
+  sendClientMessage,
+} from "@/lib/appointments/clientContact"
 import {
   sendAppointmentConfirmation,
   sendRescheduleRejected,
@@ -250,10 +254,10 @@ export async function cancelAppointment(
     fromCalendly,
   })
 
-  if (notifyClient && data.client_telegram_id) {
-    await sendTelegramMessage(
-      data.client_telegram_id,
-      "Tu cita fue cancelada. Cuando quieras, coordinamos otra por Telegram."
+  if (notifyClient && hasClientChat(data)) {
+    await sendClientMessage(
+      data,
+      "Tu cita fue cancelada. Cuando quieras, coordinamos otra por este chat."
     ).catch(() => {})
   }
 
@@ -294,16 +298,20 @@ export async function requestTelegramBooking(payload) {
   })
 
   const startIso = availability.requested?.starts_at || payload.starts_at
+  // El chat puede ser de Telegram o de Meta ("messenger:…" / "instagram:…").
+  // Cada uno va en su columna para que los avisos salgan por el mismo canal.
+  const contact = parseClientChatId(payload.client_telegram_id)
   const row = {
     client_name: payload.client_name,
     client_phone: payload.client_phone || null,
     client_email: payload.client_email || booked.email || null,
-    client_telegram_id: payload.client_telegram_id,
+    client_telegram_id: contact.telegramId,
+    client_meta_id: contact.metaId,
     service_slug: payload.service_slug,
     starts_at: startIso,
     ends_at: endsAtFromStart(startIso, payload.service_slug).toISOString(),
     notes: payload.notes || null,
-    channel: "telegram",
+    channel: contact.channel,
     status: "confirmed",
     proposed_starts_at: null,
     calendly_event_uri: booked.eventUri || null,
@@ -450,7 +458,11 @@ export async function pushAppointmentToCalendly(appointment) {
     starts_at: appointment.starts_at,
     client_name: appointment.client_name,
     client_email: appointment.client_email,
-    telegram_chat_id: appointment.client_telegram_id,
+    telegram_chat_id:
+      appointment.client_telegram_id ||
+      (appointment.client_meta_id
+        ? `${appointment.channel}:${appointment.client_meta_id}`
+        : null),
   })
 
   if (!booked.ok) {

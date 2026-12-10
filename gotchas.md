@@ -40,6 +40,15 @@ Agrega cada problema nuevo con fecha (aaaa-mm-dd), qué pasó y cómo se resolvi
 - `TELEGRAM_LOCAL_POLLER=1` en local pausa el webhook del bot en Vercel. Para reactivarlo: `POST https://<proyecto>.vercel.app/api/telegram/setup?key=…`.
 - El chat ID de Gaby se obtiene con `/id` en el bot y va en `TELEGRAM_ADMIN_CHAT_ID`.
 
+## Messenger e Instagram (Meta)
+
+- **2026-12-09 · El token de la Página se filtró al imprimir un error de Graph API:** el mensaje «Malformed access token» repite el token completo. Nunca registres ni imprimas el texto de los errores de Graph API; solo `code`/`error_subcode` (así lo hace `lib/meta/client.js`).
+- **El token de la Página se genera en Casos de uso → Messenger → «Configuración de Instagram»** (Agregar o eliminar páginas → Generar). El de «Configuración de la API de Messenger» no trae `instagram_manage_messages` y en Instagram da error 230.
+- **Instagram exige «Permitir el acceso a los mensajes»** en la app del celular (Mensajes y respuestas a historias → Herramientas conectadas). No existe en la web; sin eso Graph da 200/2534041.
+- **Los IDs de Meta (PSID/IGSID) van en `appointments.client_meta_id`**, nunca en `client_telegram_id` (migración 015). El chat del asistente se escribe `messenger:<id>` o `instagram:<id>`; lo separa `lib/appointments/clientContact.js`.
+- **Ventana de 24 h:** Meta solo deja contestar hasta 24 h después del último mensaje de la clienta. El recordatorio de un día antes puede fallar; queda en el log como error de Meta y no rompe nada.
+- **Mientras la app esté en desarrollo, solo contesta a cuentas con rol en la app.**
+
 ## Pendientes por confirmar
 
 - ¿Hay un proyecto Supabase de pruebas separado del de producción? Hoy solo existe `web/.env.local`.

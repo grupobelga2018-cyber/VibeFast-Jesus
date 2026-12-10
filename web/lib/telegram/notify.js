@@ -11,6 +11,12 @@ import {
   sendTelegramMessage,
 } from "@/lib/telegram/client"
 
+const CHAT_CHANNELS = {
+  telegram: "Telegram",
+  messenger: "Messenger",
+  instagram: "Instagram",
+}
+
 function gabyKeyboard(appointmentId, rescheduled) {
   const prefix = rescheduled ? "r" : "a"
   return {
@@ -41,8 +47,9 @@ export async function notifyGabyAppointment(
   const proposed = appointment.proposed_starts_at
   const when = formatAppointmentWhen(appointment.starts_at)
   const proposedWhen = proposed ? formatAppointmentWhen(proposed) : null
+  // Citas pedidas por chat (Telegram, Messenger o Instagram) esperan a Gaby.
   const waiting =
-    appointment.channel === "telegram" &&
+    Boolean(CHAT_CHANNELS[appointment.channel]) &&
     (appointment.status === "pending" || Boolean(proposed))
   const calendarEmail = (await loadGoogleCalendarAuth())?.email || ""
   const googleLine = appointment.google_event_id
@@ -55,7 +62,7 @@ export async function notifyGabyAppointment(
     ? [
         rescheduled
           ? "<b>Reprogramar · confirma el nuevo horario</b>"
-          : "<b>Nueva cita por Telegram · confirma disponibilidad</b>",
+          : `<b>Nueva cita por ${CHAT_CHANNELS[appointment.channel]} · confirma disponibilidad</b>`,
         `Clienta: ${cleanClientName(appointment.client_name) || "—"}`,
         `Servicio: ${serviceLabel}`,
         rescheduled && proposedWhen

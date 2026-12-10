@@ -1,5 +1,7 @@
-import config from "@/config"
-import { runBookingAgent } from "@/lib/agents/bookingAgent"
+import {
+  replyWithBookingAgent,
+  resetBookingChat,
+} from "@/lib/agents/bookingChat"
 import {
   confirmAppointment,
   rejectAppointment,
@@ -16,31 +18,9 @@ import {
   syncTelegramCommands,
   TELEGRAM_START_KEYBOARD,
 } from "@/lib/telegram/client"
-import {
-  loadTelegramConversation,
-  resetTelegramConversation,
-  saveTelegramConversation,
-} from "@/lib/telegram/conversation"
-import { extractBookingDraft } from "@/lib/telegram/draft"
 import { telegramWelcomeText } from "@/lib/telegram/welcome"
 
-const MAX_HISTORY = 12
 const CALLBACK_RE = /^(a|r):(ok|no):([0-9a-f-]{36})$/i
-
-function offlineReply() {
-  const services = config.services
-    .map((s) => `• ${s.name} (${s.durationMin} min, desde $${s.priceFrom})`)
-    .join("\n")
-  return [
-    `Gracias por escribir a <b>${config.app.name}</b>.`,
-    "",
-    "Servicios:",
-    services,
-    "",
-    `Mientras conectamos el asistente, reserva en línea: ${config.booking.calendlyUrl}`,
-    "Cuando esté listo, coordinamos por este chat y Gaby confirma el cupo.",
-  ].join("\n")
-}
 
 export async function handleTelegramUpdate(update) {
   if (update?.callback_query) {
@@ -130,7 +110,7 @@ async function handleCallbackQuery(query) {
             `Clienta: ${appt.client_name || "—"}`,
             `Servicio: ${serviceName}`,
             `Cuándo: ${when}`,
-            "Ya le enviamos la confirmación por Telegram.",
+            "Ya le enviamos la confirmación por su chat.",
           ].join("\n")
         : [
             `<b>Sin cupo</b>`,
@@ -156,51 +136,14 @@ async function handleChatMessage({ chatId, text, from }) {
   }
 
   if (isTelegramStartText(text) && !text.startsWith("/id")) {
-    await resetTelegramConversation(chatId).catch(() => {})
+    await resetBookingChat(chatId).catch(() => {})
     return telegramWelcomeText()
   }
 
-  if (!process.env.OPENAI_API_KEY) {
-    return offlineReply()
-  }
-
-  const conv = await loadTelegramConversation(chatId)
-  const draft = extractBookingDraft(text, conv.draft || {})
-  const history = Array.isArray(conv.messages) ? conv.messages : []
-  const messages = [
-    ...history.slice(-MAX_HISTORY),
-    { role: "user", content: text },
-  ]
-
-  const agentMessages =
-    !history.length && from?.first_name
-      ? [
-          {
-            role: "user",
-            content: `(Mi nombre en Telegram es ${from.first_name}${from.last_name ? ` ${from.last_name}` : ""}. Úsalo como client_name por defecto si no digo otro.)`,
-          },
-          ...messages,
-        ]
-      : messages
-
-  const reply = await runBookingAgent({
-    messages: agentMessages,
+  return replyWithBookingAgent({
     chatId,
-    draft,
+    text,
+    firstName: from?.first_name,
+    lastName: from?.last_name,
   })
-
-  const nextMessages = [
-    ...history,
-    { role: "user", content: text },
-    { role: "assistant", content: reply },
-  ].slice(-MAX_HISTORY)
-
-  await saveTelegramConversation({
-    chat_id: chatId,
-    state: "active",
-    messages: nextMessages,
-    draft,
-  })
-
-  return reply
 }

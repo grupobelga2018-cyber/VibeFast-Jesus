@@ -2,7 +2,7 @@ import {
   formatAppointmentWhen,
   displayServiceName,
 } from "@/lib/appointments/helpers"
-import { sendTelegramMessage, isTelegramConfigured } from "@/lib/telegram/client"
+import { hasClientChat, sendClientMessage } from "@/lib/appointments/clientContact"
 import { loadGoogleCalendarAuth } from "@/lib/google/calendar"
 import config from "@/config"
 
@@ -16,7 +16,7 @@ export async function sendAppointmentConfirmation(
   appointment,
   { reminder = false, rescheduled = false, calendarSynced = null } = {}
 ) {
-  if (!appointment?.client_telegram_id || !isTelegramConfigured()) {
+  if (!hasClientChat(appointment)) {
     return { ok: false, skipped: true }
   }
 
@@ -52,7 +52,7 @@ export async function sendAppointmentConfirmation(
     .filter((line) => line !== null)
     .join("\n")
 
-  return sendTelegramMessage(appointment.client_telegram_id, text)
+  return sendClientMessage(appointment, text)
 }
 
 export async function sendAppointmentReminder(appointment) {
@@ -60,7 +60,7 @@ export async function sendAppointmentReminder(appointment) {
 }
 
 export async function sendWaitingForGaby(appointment, { rescheduled = false } = {}) {
-  if (!appointment?.client_telegram_id || !isTelegramConfigured()) {
+  if (!hasClientChat(appointment)) {
     return { ok: false, skipped: true }
   }
 
@@ -76,15 +76,15 @@ export async function sendWaitingForGaby(appointment, { rescheduled = false } = 
     "Gaby confirmará la disponibilidad. Te aviso por este chat cuando la cita quede registrada.",
   ].join("\n")
 
-  return sendTelegramMessage(appointment.client_telegram_id, text)
+  return sendClientMessage(appointment, text)
 }
 
 export async function sendSlotUnavailable(appointment) {
-  if (!appointment?.client_telegram_id || !isTelegramConfigured()) {
+  if (!hasClientChat(appointment)) {
     return { ok: false, skipped: true }
   }
-  return sendTelegramMessage(
-    appointment.client_telegram_id,
+  return sendClientMessage(
+    appointment,
     [
       "<b>Ese horario no está disponible</b>",
       "Gaby no pudo confirmar el cupo.",
@@ -94,12 +94,12 @@ export async function sendSlotUnavailable(appointment) {
 }
 
 export async function sendRescheduleRejected(appointment) {
-  if (!appointment?.client_telegram_id || !isTelegramConfigured()) {
+  if (!hasClientChat(appointment)) {
     return { ok: false, skipped: true }
   }
   const { serviceName, when } = serviceWhen(appointment)
-  return sendTelegramMessage(
-    appointment.client_telegram_id,
+  return sendClientMessage(
+    appointment,
     [
       "<b>No se pudo cambiar ese horario</b>",
       `Tu cita sigue: ${serviceName} · ${when}`,
